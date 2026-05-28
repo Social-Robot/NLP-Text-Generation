@@ -1,0 +1,15 @@
+{
+  "expo": {
+    "name": "Startup Coach",
+    "slug": "startup-coach",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "android": {
+      "package": "com.startupcoach.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#1A1A2E"
+      }
+    }
+  }
+}
