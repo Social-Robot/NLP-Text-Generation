@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1A1A2E">
+<title>Startup Coach</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --bg: #F5F5F0; --surface: #fff; --dark: #1A1A2E; --blue: #4A90D9;
+    --green: #4CAF50; --orange: #FF9800; --red: #E53935;
+    --text: #1A1A2E; --muted: #888; --border: #E0E0E0;
+  }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); height: 100dvh; overflow: hidden; }
+  #app { height: 100dvh; display: flex; flex-direction: column; }
+  .screen { display: none; flex-direction: column; height: 100%; }
+  .screen.active { display: flex; }
+  .header { background: var(--dark); color: #fff; padding: 14px 16px; display: flex; align-items: center; gap: 12px; flex-shrink: 0; padding-top: max(14px, env(safe-area-inset-top)); }
+  .header h1 { font-size: 18px; font-weight: 700; flex: 1; }
+  .header-btn { background: none; border: none; color: #fff; font-size: 22px; cursor: pointer; padding: 4px; line-height: 1; }
+  .back-btn { font-size: 20px; }
+  .content { flex: 1; overflow-y: auto; padding: 16px; padding-bottom: 90px; }
+  .fab-row { position: fixed; bottom: 0; left: 0; right: 0; padding: 16px; display: flex; gap: 10px; background: linear-gradient(transparent, var(--bg) 40%); }
+  .fab { flex: 1; background: var(--dark); color: #fff; border: none; border-radius: 28px; padding: 16px; font-size: 15px; font-weight: 700; cursor: pointer; }
+  .theme-card { border-radius: 14px; padding: 20px; margin-bottom: 12px; cursor: pointer; transition: transform .1s; }
+  .theme-card:active { transform: scale(.98); }
+  .theme-card h2 { font-size: 20px; font-weight: 700; }
+  .theme-card p { margin-top: 6px; font-size: 13px; color: #555; }
+  .idea-card { background: var(--surface); border-radius: 12px; padding: 14px; margin-bottom: 8px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
+  .idea-card-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .idea-card h3 { font-size: 16px; font-weight: 600; flex: 1; }
+  .badge { border-radius: 10px; padding: 2px 8px; font-size: 11px; font-weight: 700; color: #fff; white-space: nowrap; flex-shrink: 0; }
+  .tags-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .tag-chip { background: #EEF; border-radius: 10px; padding: 2px 8px; font-size: 12px; color: #444; }
+  .next-step-preview { margin-top: 8px; font-size: 13px; color: var(--muted); font-style: italic; }
+  .section-header { display: flex; align-items: center; gap: 8px; margin: 16px 0 8px; }
+  .section-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .section-label { font-size: 11px; font-weight: 700; color: #666; text-transform: uppercase; letter-spacing: 1px; }
+  .field-label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 1.2px; margin: 20px 0 8px; display: block; }
+  .title-input { font-size: 22px; font-weight: 700; color: var(--dark); border: none; border-bottom: 2px solid var(--border); background: transparent; width: 100%; padding-bottom: 10px; outline: none; }
+  textarea, input[type=text], input[type=password] { width: 100%; background: var(--surface); border: none; border-radius: 10px; padding: 12px; font-size: 15px; color: var(--text); outline: none; font-family: inherit; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  textarea { resize: none; min-height: 80px; }
+  input[type=text].small, input[type=password].small { border-radius: 8px; font-size: 14px; }
+  .status-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .status-btn { border: 1.5px solid var(--border); border-radius: 20px; padding: 7px 14px; font-size: 14px; font-weight: 600; color: #666; background: none; cursor: pointer; }
+  .status-btn.active-btn.sel { background: var(--green); border-color: var(--green); color: #fff; }
+  .status-btn.revisit-btn.sel { background: var(--orange); border-color: var(--orange); color: #fff; }
+  .status-btn.ruled-btn.sel { background: var(--red); border-color: var(--red); color: #fff; }
+  .add-row { display: flex; gap: 8px; align-items: center; }
+  .add-row input { flex: 1; }
+  .add-btn { background: #ddd; border: none; border-radius: 8px; padding: 10px 14px; font-weight: 700; color: #444; cursor: pointer; flex-shrink: 0; }
+  .step-row { display: flex; align-items: center; background: var(--surface); border-radius: 8px; padding: 10px; margin-bottom: 6px; gap: 8px; box-shadow: 0 1px 3px rgba(0,0,0,.05); }
+  .step-check { font-size: 20px; cursor: pointer; flex-shrink: 0; border: none; background: none; padding: 0; }
+  .step-text { flex: 1; font-size: 14px; color: var(--text); }
+  .step-text.done { text-decoration: line-through; color: #aaa; }
+  .step-del { background: none; border: none; font-size: 20px; color: #ccc; cursor: pointer; padding: 0 4px; }
+  .chips-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+  .chip { background: var(--dark); color: #fff; border: none; border-radius: 14px; padding: 5px 10px; font-size: 13px; cursor: pointer; }
+  .btn-blue { width: 100%; background: var(--blue); color: #fff; border: none; border-radius: 12px; padding: 16px; font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 24px; }
+  .btn-dark { width: 100%; background: var(--dark); color: #fff; border: none; border-radius: 12px; padding: 16px; font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 10px; }
+  .btn-dark:disabled { opacity: .5; }
+  .chat-welcome { padding: 16px; }
+  .chat-welcome h2 { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+  .chat-welcome p { font-size: 13px; color: var(--muted); margin-bottom: 14px; }
+  .quick-start { display: block; width: 100%; background: var(--surface); border: none; border-radius: 10px; padding: 12px; margin-bottom: 8px; font-size: 14px; color: var(--blue); font-weight: 500; cursor: pointer; text-align: left; box-shadow: 0 1px 3px rgba(0,0,0,.05); }
+  .messages { flex: 1; overflow-y: auto; padding: 16px; }
+  .bubble { max-width: 82%; border-radius: 16px; padding: 12px; margin-bottom: 10px; font-size: 15px; line-height: 1.5; white-space: pre-wrap; }
+  .bubble.user { background: var(--dark); color: #fff; margin-left: auto; }
+  .bubble.ai { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  .chat-input-row { display: flex; gap: 8px; padding: 10px 12px; background: var(--surface); border-top: 1px solid var(--border); align-items: flex-end; padding-bottom: max(10px, env(safe-area-inset-bottom)); flex-shrink: 0; }
+  .chat-input { flex: 1; background: var(--bg); border: none; border-radius: 20px; padding: 10px 14px; font-size: 15px; outline: none; font-family: inherit; max-height: 100px; resize: none; overflow-y: auto; }
+  .send-btn { background: var(--blue); border: none; border-radius: 50%; width: 40px; height: 40px; color: #fff; font-size: 20px; cursor: pointer; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+  .send-btn:disabled { background: #aaa; }
+  .typing { color: var(--muted); font-size: 13px; padding: 0 16px 8px; }
+  .settings-section { background: var(--surface); border-radius: 14px; padding: 18px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,.05); }
+  .settings-section h3 { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 1.2px; margin-bottom: 10px; }
+  .settings-section p { font-size: 14px; color: #666; line-height: 1.6; margin-bottom: 14px; }
+  .btn-saved { background: var(--green) !important; }
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 100; align-items: center; justify-content: center; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: #fff; border-radius: 16px; padding: 24px; width: 85%; max-width: 360px; }
+  .modal h2 { font-size: 18px; font-weight: 700; margin-bottom: 16px; }
+  .modal-btn { width: 100%; background: var(--dark); color: #fff; border: none; border-radius: 10px; padding: 14px; font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 12px; }
+  .empty { text-align: center; padding: 60px 32px; }
+  .empty h2 { font-size: 20px; font-weight: 700; color: #555; margin-bottom: 8px; }
+  .empty p { font-size: 14px; color: var(--muted); line-height: 1.6; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="screen-home" class="screen active">
+    <div class="header">
+      <h1>Startup Coach</h1>
+      <button class="header-btn" onclick="showScreen('settings')" aria-label="Settings">&#9881;</button>
+    </div>
+    <div class="content" id="themes-list"></div>
+    <div class="fab-row"><button class="fab" onclick="openAddThemeModal()">+ New Theme</button></div>
+  </div>
+  <div id="screen-theme" class="screen">
+    <div class="header">
+      <button class="header-btn back-btn" onclick="showScreen('home')">&#8592;</button>
+      <h1 id="theme-title">Theme</h1>
+      <button class="header-btn" onclick="openCoach(null)" title="Coach">&#128172;</button>
+    </div>
+    <div class="content" id="ideas-list"></div>
+    <div class="fab-row"><button class="fab" onclick="openIdea(null)">+ Add Idea</button></div>
+  </div>
+  <div id="screen-idea" class="screen">
+    <div class="header">
+      <button class="header-btn back-btn" onclick="showScreen('theme')">&#8592;</button>
+      <h1 id="idea-screen-title">Idea</h1>
+      <button class="header-btn" id="idea-delete-btn" onclick="deleteCurrentIdea()" style="font-size:18px">&#128465;</button>
+    </div>
+    <div class="content">
+      <input type="text" class="title-input" id="idea-title" placeholder="Idea title...">
+      <span class="field-label">Status</span>
+      <div class="status-row">
+        <button class="status-btn active-btn" onclick="setStatus('active')">Active</button>
+        <button class="status-btn revisit-btn" onclick="setStatus('revisit')">Revisit</button>
+        <button class="status-btn ruled-btn" onclick="setStatus('ruled_out')">Ruled Out</button>
+      </div>
+      <span class="field-label">Description</span>
+      <textarea id="idea-desc" placeholder="What's the idea? What problem does it solve?" rows="4"></textarea>
+      <span class="field-label">Tags</span>
+      <div class="chips-row" id="idea-tags"></div>
+      <div class="add-row">
+        <input type="text" class="small" id="new-tag" placeholder="Add tag (B2C, AI, SaaS...)">
+        <button class="add-btn" onclick="addTag()">Add</button>
+      </div>
+      <span class="field-label">Next Steps</span>
+      <div id="idea-steps"></div>
+      <div class="add-row" style="margin-top:6px">
+        <input type="text" class="small" id="new-step" placeholder="Add a next step...">
+        <button class="add-btn" onclick="addStep()">Add</button>
+      </div>
+      <span class="field-label" id="rationale-label">Notes / Rationale</span>
+      <textarea id="idea-rationale" placeholder="Key assumptions, risks, or notes..." rows="3"></textarea>
+      <button class="btn-blue" onclick="openCoach(currentIdea)">Ask Claude Coach</button>
+      <button class="btn-dark" id="save-btn" onclick="saveIdea()">Save Idea</button>
+      <div style="height:20px"></div>
+    </div>
+  </div>
+  <div id="screen-coach" class="screen">
+    <div class="header">
+      <button class="header-btn back-btn" id="coach-back-btn">&#8592;</button>
+      <h1 id="coach-title">Claude Coach</h1>
+    </div>
+    <div id="coach-welcome" class="chat-welcome">
+      <h2 id="coach-idea-label"></h2>
+      <p>Quick starts:</p>
+      <button class="quick-start" onclick="sendMessage('What should be my top priority right now?')">What should be my top priority right now?</button>
+      <button class="quick-start" onclick="sendMessage('What are the biggest risks I am not seeing?')">What are the biggest risks I'm not seeing?</button>
+      <button class="quick-start" onclick="sendMessage('How do I validate this quickly and cheaply?')">How do I validate this quickly and cheaply?</button>
+      <button class="quick-start" onclick="sendMessage('Am I too early or too late for this market?')">Am I too early or too late for this market?</button>
+      <button class="quick-start" onclick="sendMessage('Should I pivot or persevere?')">Should I pivot or persevere?</button>
+    </div>
+    <div class="messages" id="messages"></div>
+    <div id="typing-indicator" class="typing" style="display:none">Coach is thinking...</div>
+    <div class="chat-input-row">
+      <textarea class="chat-input" id="chat-input" placeholder="Ask your coach..." rows="1"
+        oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'"></textarea>
+      <button class="send-btn" id="send-btn" onclick="sendMessage()">&#8593;</button>
+    </div>
+  </div>
+  <div id="screen-settings" class="screen">
+    <div class="header">
+      <button class="header-btn back-btn" onclick="showScreen('home')">&#8592;</button>
+      <h1>Settings</h1>
+    </div>
+    <div class="content">
+      <div class="settings-section">
+        <h3>Anthropic API Key</h3>
+        <p>Powers the Claude Coach feature. Get yours at <strong>console.anthropic.com &rarr; API Keys</strong></p>
+        <input type="password" class="small" id="api-key-input" placeholder="sk-ant-...">
+        <button class="btn-dark" id="save-key-btn" onclick="saveApiKey()">Save API Key</button>
+      </div>
+      <div class="settings-section">
+        <h3>Tips</h3>
+        <p>
+          &bull; Tap the trash icon on any idea to delete it<br>
+          &bull; Long-press a theme card to delete the theme<br>
+          &bull; Themes keep your ideas alive even when one hits a dead end<br>
+          &bull; Use &ldquo;Revisit&rdquo; status instead of deleting promising ideas<br>
+          &bull; Tap the chat icon in any theme for coaching without a specific idea
+        </p>
+      </div>
+      <div class="settings-section">
+        <h3>Add to Home Screen</h3>
+        <p>In Chrome: tap the menu (three dots) &rarr; &ldquo;Add to Home screen&rdquo; to use this like a native app.</p>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="add-theme-modal">
+  <div class="modal">
+    <h2>New Theme</h2>
+    <input type="text" id="new-theme-name" placeholder="e.g. EdTech, HealthTech, B2B SaaS...">
+    <button class="modal-btn" onclick="addTheme()">Add Theme</button>
+  </div>
+</div>
+<script>
+const CARD_COLORS=['#FFE4B5','#B5E4FF','#B5FFD4','#FFB5E4','#E4B5FF','#FFD4B5','#D4FFB5','#B5B5FF'];
+const STATUS_COLOR={active:'#4CAF50',revisit:'#FF9800',ruled_out:'#E53935'};
+const STATUS_LABEL={active:'Active',revisit:'Revisit',ruled_out:'Ruled Out'};
+function load(k,d){try{return JSON.parse(localStorage.getItem(k))??d;}catch{return d;}}
+function save(k,v){localStorage.setItem(k,JSON.stringify(v));}
+function uid(){return Math.random().toString(36).slice(2)+Date.now().toString(36);}
+function getThemes(){return load('sc_themes',[]);}
+function getIdeas(t){const a=load('sc_ideas',[]);return t?a.filter(i=>i.themeId===t):a;}
+function getSettings(){return load('sc_settings',{apiKey:''});}
+function saveThemeData(theme){const ts=getThemes(),now=new Date().toISOString(),idx=ts.findIndex(t=>t.id===theme.id);if(idx>=0)ts[idx]={...theme,updatedAt:now};else ts.push({...theme,id:uid(),createdAt:now,updatedAt:now});save('sc_themes',ts);}
+function deleteThemeData(id){save('sc_themes',getThemes().filter(t=>t.id!==id));save('sc_ideas',getIdeas().filter(i=>i.themeId!==id));}
+function saveIdeaData(idea){const ideas=getIdeas(),now=new Date().toISOString(),idx=ideas.findIndex(i=>i.id===idea.id);let saved;if(idx>=0){saved={...idea,updatedAt:now};ideas[idx]=saved;}else{saved={...idea,id:uid(),createdAt:now,updatedAt:now};ideas.push(saved);}save('sc_ideas',ideas);return saved;}
+function deleteIdeaData(id){save('sc_ideas',getIdeas().filter(i=>i.id!==id));}
+let currentTheme=null,currentIdea=null,coachBackScreen='theme';
+function showScreen(name){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById('screen-'+name).classList.add('active');if(name==='home')renderHome();if(name==='theme'&&currentTheme)renderTheme();if(name==='settings')document.getElementById('api-key-input').value=getSettings().apiKey||'';}
+function renderHome(){const themes=getThemes(),ideas=getIdeas(),el=document.getElementById('themes-list');if(!themes.length){el.innerHTML='<div class="empty"><h2>No themes yet</h2><p>Tap "+ New Theme" to add your first startup theme.</p></div>';return;}el.innerHTML=themes.map(t=>{const ti=ideas.filter(i=>i.themeId===t.id),active=ti.filter(i=>i.status==='active').length;return`<div class="theme-card" style="background:${t.color}" onclick="openTheme('${t.id}')" onpointerdown="startLP(event,'${t.id}')" onpointerup="cancelLP()" onpointerleave="cancelLP()"><h2>${esc(t.name)}</h2><p>${active} active &middot; ${ti.length} ideas total</p></div>`;}).join('');}
+let lpTimer=null;
+function startLP(e,id){lpTimer=setTimeout(()=>{if(confirm('Delete this theme and all its ideas?')){deleteThemeData(id);renderHome();}},600);}
+function cancelLP(){clearTimeout(lpTimer);}
+function openAddThemeModal(){document.getElementById('new-theme-name').value='';document.getElementById('add-theme-modal').classList.add('open');setTimeout(()=>document.getElementById('new-theme-name').focus(),100);}
+document.getElementById('add-theme-modal').addEventListener('click',function(e){if(e.target===this)this.classList.remove('open');});
+document.getElementById('new-theme-name').addEventListener('keydown',e=>{if(e.key==='Enter')addTheme();});
+function addTheme(){const name=document.getElementById('new-theme-name').value.trim();if(!name)return;saveThemeData({name,color:CARD_COLORS[getThemes().length%CARD_COLORS.length]});document.getElementById('add-theme-modal').classList.remove('open');renderHome();}
+function openTheme(id){currentTheme=getThemes().find(t=>t.id===id);showScreen('theme');}
+function renderTheme(){document.getElementById('theme-title').textContent=currentTheme.name;const ideas=getIdeas(currentTheme.id),el=document.getElementById('ideas-list');if(!ideas.length){el.innerHTML='<div class="empty"><h2>No ideas yet</h2><p>Tap "+ Add Idea" to add your first idea.</p></div>';return;}const secs=[{key:'active',label:'Active'},{key:'revisit',label:'Revisit'},{key:'ruled_out',label:'Ruled Out'}];el.innerHTML=secs.map(s=>{const g=ideas.filter(i=>i.status===s.key);if(!g.length)return'';return`<div class="section-header"><div class="section-dot" style="background:${STATUS_COLOR[s.key]}"></div><span class="section-label">${s.label}</span></div>`+g.map(idea=>{const nx=(idea.nextSteps||[]).find(st=>!st.done);return`<div class="idea-card" onclick="openIdea('${idea.id}')"><div class="idea-card-row"><h3>${esc(idea.title||'Untitled')}</h3><span class="badge" style="background:${STATUS_COLOR[idea.status]}">${STATUS_LABEL[idea.status]}</span></div>${(idea.tags||[]).length?`<div class="tags-row">${idea.tags.map(t=>`<span class="tag-chip">${esc(t)}</span>`).join('')}</div>`:''} ${nx?`<div class="next-step-preview">&rarr; ${esc(nx.text)}</div>`:''}</div>`;}).join('');}).join('');}
+let ideaTags=[],ideaSteps=[],ideaStatus='active';
+function openIdea(ideaId){if(ideaId){currentIdea=getIdeas().find(i=>i.id===ideaId);}else{currentIdea={themeId:currentTheme.id,title:'',description:'',status:'active',tags:[],nextSteps:[],rationale:''};} ideaTags=[...(currentIdea.tags||[])];ideaSteps=[...(currentIdea.nextSteps||[])];ideaStatus=currentIdea.status||'active';document.getElementById('idea-screen-title').textContent=currentIdea.id?'Edit Idea':'New Idea';document.getElementById('idea-delete-btn').style.display=currentIdea.id?'block':'none';document.getElementById('idea-title').value=currentIdea.title||'';document.getElementById('idea-desc').value=currentIdea.description||'';document.getElementById('idea-rationale').value=currentIdea.rationale||'';setStatus(ideaStatus,false);renderTags();renderSteps();showScreen('idea');}
+function setStatus(s,upd=true){ideaStatus=s;document.querySelectorAll('.status-btn').forEach(b=>b.classList.remove('sel'));const m={active:'active-btn',revisit:'revisit-btn',ruled_out:'ruled-btn'};document.querySelector('.'+m[s]).classList.add('sel');if(upd){const L={active:'Notes / Rationale',revisit:'Revisit Conditions',ruled_out:'Why Ruled Out'},P={active:'Key assumptions, risks, or notes...',revisit:'When / under what conditions to revisit this?',ruled_out:'Why ruled out? What would need to change?'};document.getElementById('rationale-label').textContent=L[s];document.getElementById('idea-rationale').placeholder=P[s];}}
+function renderTags(){document.getElementById('idea-tags').innerHTML=ideaTags.map((t,i)=>`<button class="chip" onclick="removeTag(${i})">${esc(t)} &times;</button>`).join('');}
+function addTag(){const inp=document.getElementById('new-tag'),t=inp.value.trim();if(t&&!ideaTags.includes(t)){ideaTags.push(t);renderTags();}inp.value='';inp.focus();}
+function removeTag(i){ideaTags.splice(i,1);renderTags();}
+function renderSteps(){document.getElementById('idea-steps').innerHTML=ideaSteps.map((st,i)=>`<div class="step-row"><button class="step-check" onclick="toggleStep(${i})">${st.done?'&#9745;':'&#9744;'}</button><span class="step-text ${st.done?'done':''}">${esc(st.text)}</span><button class="step-del" onclick="removeStep(${i})">&times;</button></div>`).join('');}
+function addStep(){const inp=document.getElementById('new-step'),t=inp.value.trim();if(t){ideaSteps.push({id:uid(),text:t,done:false});renderSteps();}inp.value='';inp.focus();}
+function toggleStep(i){ideaSteps[i].done=!ideaSteps[i].done;renderSteps();}
+function removeStep(i){ideaSteps.splice(i,1);renderSteps();}
+document.getElementById('new-tag').addEventListener('keydown',e=>{if(e.key==='Enter')addTag();});
+document.getElementById('new-step').addEventListener('keydown',e=>{if(e.key==='Enter')addStep();});
+function saveIdea(){const title=document.getElementById('idea-title').value.trim();if(!title){alert('Please add a title.');return;}const btn=document.getElementById('save-btn');btn.disabled=true;btn.textContent='Saving...';const saved=saveIdeaData({...currentIdea,title,description:document.getElementById('idea-desc').value,status:ideaStatus,tags:ideaTags,nextSteps:ideaSteps,rationale:document.getElementById('idea-rationale').value});currentIdea=saved;btn.disabled=false;btn.textContent='Save Idea';showScreen('theme');}
+function deleteCurrentIdea(){if(!currentIdea?.id)return;if(confirm(`Delete "${currentIdea.title||'this idea'}"?`)){deleteIdeaData(currentIdea.id);showScreen('theme');}}
+let coachMessages=[],coachContext=null;
+function buildContext(idea){if(!idea)return null;return[currentTheme&&`Theme: ${currentTheme.name}`,`Idea: ${idea.title}`,idea.description&&`Description: ${idea.description}`,`Status: ${STATUS_LABEL[idea.status]}`,idea.tags?.length&&`Tags: ${idea.tags.join(', ')}`,idea.nextSteps?.length&&`Next steps: ${idea.nextSteps.map(s=>`${s.done?'✓':'○'} ${s.text}`).join('; ')}`,idea.rationale&&`Notes: ${idea.rationale}`].filter(Boolean).join('\n');}
+function openCoach(idea){coachMessages=[];coachContext=idea?buildContext(idea):(currentTheme?`Theme: ${currentTheme.name}`:null);coachBackScreen=idea?'idea':'theme';document.getElementById('coach-back-btn').onclick=()=>showScreen(coachBackScreen);document.getElementById('coach-title').textContent=idea?idea.title:(currentTheme?.name||'Claude Coach');document.getElementById('coach-idea-label').textContent=idea?`Re: ${idea.title}`:(currentTheme?`Theme: ${currentTheme.name}`:'');document.getElementById('messages').innerHTML='';document.getElementById('coach-welcome').style.display='block';document.getElementById('chat-input').value='';showScreen('coach');}
+async function sendMessage(text){const input=document.getElementById('chat-input'),msg=(text||input.value).trim();if(!msg)return;input.value='';input.style.height='auto';const{apiKey}=getSettings();if(!apiKey){alert('Add your Anthropic API key in Settings first.');return;}document.getElementById('coach-welcome').style.display='none';coachMessages.push({role:'user',content:msg});renderMessages();document.getElementById('send-btn').disabled=true;document.getElementById('typing-indicator').style.display='block';try{const system='You are an experienced startup coach. Help founders think through ideas, prioritise next steps, identify risks, and maintain momentum. Be concise, practical, direct.'+(coachContext?'\n\nContext:\n'+coachContext:'');const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'x-api-key':apiKey,'anthropic-version':'2023-06-01','content-type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:1024,system,messages:coachMessages})});if(!res.ok){const e=await res.json();throw new Error(e.error?.message||`Error ${res.status}`);}const data=await res.json();coachMessages.push({role:'assistant',content:data.content[0].text});renderMessages();}catch(e){coachMessages.pop();alert('Error: '+e.message);}document.getElementById('send-btn').disabled=false;document.getElementById('typing-indicator').style.display='none';}
+function renderMessages(){const el=document.getElementById('messages');el.innerHTML=coachMessages.map(m=>`<div class="bubble ${m.role==='user'?'user':'ai'}">${esc(m.content)}</div>`).join('');el.scrollTop=el.scrollHeight;}
+function saveApiKey(){save('sc_settings',{apiKey:document.getElementById('api-key-input').value.trim()});const btn=document.getElementById('save-key-btn');btn.textContent='✓ Saved!';btn.classList.add('btn-saved');setTimeout(()=>{btn.textContent='Save API Key';btn.classList.remove('btn-saved');},2000);}
+function esc(str){return String(str||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+renderHome();
+</script>
+</body>
+</html>
